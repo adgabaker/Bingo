@@ -190,6 +190,9 @@ export const useGameStore = create<Store>()(
         const cur = get().currentHouse
         if (!cur || cur.callsInOrder.length === 0) return
         if (cur.gamePhase === 'line-checking' || cur.gamePhase === 'house-checking') return
+        // A house can't be won on the same ball the line was won on — at least
+        // one more ball must be drawn after the line is confirmed.
+        if (cur.lineWonAtBall !== null && cur.callsInOrder.length <= cur.lineWonAtBall) return
         set({ currentHouse: { ...cur, gamePhase: 'house-checking' } })
       },
 

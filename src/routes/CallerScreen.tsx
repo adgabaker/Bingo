@@ -52,6 +52,10 @@ export default function CallerScreen() {
   const gamePhase = currentHouse?.gamePhase ?? null
   const isPaused = gamePhase === 'line-checking' || gamePhase === 'house-checking'
   const inputsBlocked = isPaused || drawCooldown
+  // After a line is confirmed, House Called stays disabled until another ball is drawn.
+  const awaitingBallAfterLine =
+    currentHouse?.lineWonAtBall != null && calls.length <= currentHouse.lineWonAtBall
+  const houseCallDisabled = calls.length === 0 || inputsBlocked || gamePhase === 'line' || awaitingBallAfterLine
 
   // Active jackpot derived from the current house's prize settings
   const activeJackpot = useMemo(() => {
@@ -111,7 +115,7 @@ export default function CallerScreen() {
         if (currentHouse) handleDrawNext()
         else startNewHouse()
       },
-      h: () => { if (!inputsBlocked && gamePhase !== 'line') callHouse() },
+      h: () => { if (!houseCallDisabled) callHouse() },
       l: () => { if (!drawCooldown && gamePhase === 'line') callLine() },
       c: () => {
         if (drawCooldown) return
@@ -290,7 +294,7 @@ export default function CallerScreen() {
                 )}
                 <button
                   onClick={callHouse}
-                  disabled={calls.length === 0 || inputsBlocked || gamePhase === 'line'}
+                  disabled={houseCallDisabled}
                   className="py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:bg-gray-800 disabled:text-gray-600 text-white font-bold text-sm transition-colors"
                 >
                   HOUSE CALLED <span className="text-xs font-normal opacity-70">(H)</span>

@@ -1,7 +1,7 @@
 {
   "name": "bingo-caller",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "UK 90-ball bingo caller with multi-screen audience displays",
   "author": "Bingo Caller",
   "type": "module",
