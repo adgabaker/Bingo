@@ -66,6 +66,10 @@ export default function JackpotsScreen() {
   const housePrizes = useGameStore((s) => s.housePrizes)
   const houseColours = useGameStore((s) => s.houseColours)
   const setSessionTitle = useGameStore((s) => s.setSessionTitle)
+  const displayDelaySeconds = useGameStore((s) => s.displayDelaySeconds)
+  const setDisplayDelaySeconds = useGameStore((s) => s.setDisplayDelaySeconds)
+  const autoLineCallSeconds = useGameStore((s) => s.autoLineCallSeconds)
+  const setAutoLineCallSeconds = useGameStore((s) => s.setAutoLineCallSeconds)
   const updateJackpot = useGameStore((s) => s.updateJackpot)
   const updateHousePrize = useGameStore((s) => s.updateHousePrize)
   const updateHouseColour = useGameStore((s) => s.updateHouseColour)
@@ -134,6 +138,46 @@ export default function JackpotsScreen() {
         <p className="text-xs text-green-200/60 mt-2">Displayed as a banner on the Player screen.</p>
       </section>
 
+      {/* Caller → Player delay */}
+      <section className="rounded-xl p-5 mb-5 shrink-0" style={{ background: 'rgba(0,0,0,0.20)', border: '1px solid rgba(255,255,255,0.12)' }}>
+        <h2 className="text-lg font-bold text-amber-300 uppercase tracking-wider mb-3">Caller → Player Delay</h2>
+        <div className="flex items-center gap-3">
+          <input
+            type="number"
+            min={0}
+            max={3}
+            step={0.1}
+            value={displayDelaySeconds}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => setDisplayDelaySeconds(Number(e.target.value))}
+            className="rounded-lg px-4 py-3 text-xl font-semibold text-white tabular-nums outline-none focus:border-amber-400 w-32"
+            style={{ background: 'rgba(0,0,0,0.30)', border: '1px solid rgba(255,255,255,0.15)' }}
+          />
+          <span className="text-green-200/70 text-sm">seconds (0–3)</span>
+        </div>
+        <p className="text-xs text-green-200/60 mt-2">How long a called number is held back before it appears on the Player screen. Set to 0 for no delay.</p>
+      </section>
+
+      {/* Automatic Line Called */}
+      <section className="rounded-xl p-5 mb-5 shrink-0" style={{ background: 'rgba(0,0,0,0.20)', border: '1px solid rgba(255,255,255,0.12)' }}>
+        <h2 className="text-lg font-bold text-amber-300 uppercase tracking-wider mb-3">Automatic Line Called</h2>
+        <div className="flex items-center gap-3">
+          <input
+            type="number"
+            min={0}
+            max={300}
+            step={1}
+            value={autoLineCallSeconds}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => setAutoLineCallSeconds(Number(e.target.value))}
+            className="rounded-lg px-4 py-3 text-xl font-semibold text-white tabular-nums outline-none focus:border-amber-400 w-32"
+            style={{ background: 'rgba(0,0,0,0.30)', border: '1px solid rgba(255,255,255,0.15)' }}
+          />
+          <span className="text-green-200/70 text-sm">seconds (0 = off)</span>
+        </div>
+        <p className="text-xs text-green-200/60 mt-2">While playing for a line, if no new number is drawn for this long, Line Called is switched on automatically so you can confirm it or mark it a false call. Never used for the full house.</p>
+      </section>
+
       {/* House prizes — now with jackpot columns */}
       <section className="rounded-xl p-5" style={{ background: 'rgba(0,0,0,0.20)', border: '1px solid rgba(255,255,255,0.12)' }}>
         <h2 className="text-lg font-bold text-amber-300 uppercase tracking-wider mb-1">
@@ -153,7 +197,7 @@ export default function JackpotsScreen() {
           <span className="text-center text-blue-300/70">Line £</span>
           <span className="text-center text-amber-300/70">House £</span>
           <span className="text-center text-teal-300/70">Jackpot £</span>
-          <span className="text-center text-teal-300/70">Win in ≤N balls</span>
+          <span className="text-center text-teal-300/70">Win in N balls or fewer</span>
         </div>
 
         <div className="flex flex-col gap-2">

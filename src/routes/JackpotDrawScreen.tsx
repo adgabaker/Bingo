@@ -170,8 +170,8 @@ export default function JackpotDrawScreen() {
       {/* Today's jackpot preview / missing-row warning */}
       {todayRow && todaySlots ? (
         <p className="relative z-10 text-teal-200/70 text-xs mb-7 tracking-wide text-center">
-          Today ({todayLabel}) — {todaySlots[0].amount || '£0'} in ≤{todaySlots[0].balls || '?'} balls
-          {' · '}{todaySlots[1].amount || '£0'} in ≤{todaySlots[1].balls || '?'} balls
+          Today ({todayLabel}) — {todaySlots[0].amount || '£0'} in {todaySlots[0].balls || '?'} balls
+          {' · '}{todaySlots[1].amount || '£0'} in {todaySlots[1].balls || '?'} balls
         </p>
       ) : todayRow ? (
         <p className="relative z-10 text-rose-300/80 text-xs mb-7 tracking-wide text-center max-w-md">

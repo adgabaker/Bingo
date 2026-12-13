@@ -96,7 +96,7 @@ export default function WinOverlay({ event }: Props) {
                 >
                   <span className="font-bold text-rose-100">{j.label}</span>
                   <span className="text-rose-300/80"> · needed in </span>
-                  <span className="font-bold text-rose-100 tabular-nums">≤{j.maxBalls}</span>
+                  <span className="font-bold text-rose-100 tabular-nums">{j.maxBalls}</span>
                   <span className="text-rose-300/80"> balls · </span>
                   <span className="font-black tabular-nums text-white">£{j.amount.toLocaleString()}</span>
                   <span className="text-rose-300/80"> rolls over</span>

@@ -10,8 +10,7 @@ import HouseBadge, { resolveColour } from '../components/HouseBadge'
 import WinOverlay from '../components/WinOverlay'
 import CelebrationOverlay from '../components/CelebrationOverlay'
 import { resolveJackpotLabel } from '../lib/jackpotHistory'
-
-const DISPLAY_DELAY_MS = 3000
+import { numberPanelStyle } from '../lib/numberPanelStyle'
 
 export default function PlayerScreen() {
   const currentHouse = useGameStore((s) => s.currentHouse)
@@ -23,6 +22,8 @@ export default function PlayerScreen() {
   const customPhrases = useGameStore((s) => s.customPhrases)
   const customResponses = useGameStore((s) => s.customResponses)
   const pastHouses = useGameStore((s) => s.pastHouses)
+  const displayDelaySeconds = useGameStore((s) => s.displayDelaySeconds)
+  const displayDelayMs = Math.round(displayDelaySeconds * 1000)
 
   const actualCalls = currentHouse?.callsInOrder ?? []
 
@@ -40,9 +41,9 @@ export default function PlayerScreen() {
     const timer = setTimeout(() => {
       shownCountRef.current = newLen
       setShownCount(newLen)
-    }, DISPLAY_DELAY_MS)
+    }, displayDelayMs)
     return () => clearTimeout(timer)
-  }, [actualCalls.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [actualCalls.length, displayDelayMs]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const calls = actualCalls.slice(0, shownCount)
   const currentNumber = calls.length > 0 ? calls[calls.length - 1] : null
@@ -123,7 +124,7 @@ export default function PlayerScreen() {
         </div>
         <div
           className="flex flex-col items-center justify-center min-h-0 rounded-2xl"
-          style={{ background: 'rgba(0,0,0,0.30)', border: '1px solid rgba(255,255,255,0.10)' }}
+          style={numberPanelStyle(currentHouse?.lineWonAtBall != null)}
         >
           <CurrentNumberDisplay number={currentNumber} phrase={response} variant="player" />
         </div>

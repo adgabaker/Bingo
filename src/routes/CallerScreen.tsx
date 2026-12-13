@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
 import { phraseFor } from '../data/callPhrases'
 import { useKeybindings } from '../lib/keybindings'
@@ -10,6 +10,7 @@ import HouseBadge, { resolveColour } from '../components/HouseBadge'
 import SessionStatsTable from '../components/SessionStatsTable'
 import HouseConfirmModal from '../components/HouseConfirmModal'
 import { resolveJackpotLabel } from '../lib/jackpotHistory'
+import { numberPanelStyle } from '../lib/numberPanelStyle'
 
 export default function CallerScreen() {
   const currentHouse = useGameStore((s) => s.currentHouse)
@@ -28,6 +29,7 @@ export default function CallerScreen() {
   const cancelHouse = useGameStore((s) => s.cancelHouse)
   const confirmHouseChecked = useGameStore((s) => s.confirmHouseChecked)
   const startNewHouse = useGameStore((s) => s.startNewHouse)
+  const autoLineCallSeconds = useGameStore((s) => s.autoLineCallSeconds)
 
   const [drawCooldown, setDrawCooldown] = useState(false)
   const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -56,6 +58,25 @@ export default function CallerScreen() {
   const awaitingBallAfterLine =
     currentHouse?.lineWonAtBall != null && calls.length <= currentHouse.lineWonAtBall
   const houseCallDisabled = calls.length === 0 || inputsBlocked || gamePhase === 'line' || awaitingBallAfterLine
+  const lineWon = currentHouse?.lineWonAtBall != null
+
+  // Automatic Line Called: while playing for a line, if no new ball has been
+  // drawn for `autoLineCallSeconds`, switch to line-checking so the caller can
+  // confirm or reject it. Fires at most once per ball — after a false call it
+  // waits for the next draw. Never applies to the full house. 0 = off.
+  const autoLineFiredFor = useRef<string | null>(null)
+  const houseNumber = currentHouse?.number ?? null
+  useEffect(() => {
+    const key = houseNumber !== null ? `${houseNumber}:${calls.length}` : null
+    if (gamePhase === 'line-checking') { autoLineFiredFor.current = key; return }
+    if (gamePhase !== 'line' || calls.length === 0 || key === null) return
+    if (autoLineCallSeconds <= 0 || autoLineFiredFor.current === key) return
+    const timer = setTimeout(() => {
+      autoLineFiredFor.current = key
+      callLine()
+    }, autoLineCallSeconds * 1000)
+    return () => clearTimeout(timer)
+  }, [gamePhase, calls.length, houseNumber, autoLineCallSeconds, callLine])
 
   // Active jackpot derived from the current house's prize settings
   const activeJackpot = useMemo(() => {
@@ -139,7 +160,9 @@ export default function CallerScreen() {
       style={{ padding: '0.4vh 1vw', gap: '0.5vh' }}
     >
       {/* ── Nav bar ── */}
-      <div className="flex justify-end items-center gap-2 shrink-0">
+      <div className="flex justify-between items-center gap-2 shrink-0">
+        <span className="text-xs text-gray-500 tabular-nums">v{__APP_VERSION__}</span>
+        <div className="flex items-center gap-2">
         <button onClick={() => openScreen('/jackpots')}
           className="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all hover:brightness-110 cursor-pointer"
           style={{ background: 'rgba(120,53,15,0.45)', border: '1px solid rgba(217,119,6,0.55)', color: '#fcd34d' }}>
@@ -150,6 +173,7 @@ export default function CallerScreen() {
           style={{ background: 'rgba(30,58,138,0.45)', border: '1px solid rgba(99,102,241,0.55)', color: '#a5b4fc' }}>
           👁 Player Screen →
         </button>
+        </div>
       </div>
 
       {/* ── Header: House Badge │ Session Title │ Call Count ── */}
@@ -179,7 +203,7 @@ export default function CallerScreen() {
         </div>
         <div
           className="flex items-center justify-center min-h-0 rounded-xl"
-          style={{ background: 'rgba(0,0,0,0.30)', border: '1px solid rgba(255,255,255,0.10)' }}
+          style={numberPanelStyle(lineWon)}
         >
           <CurrentNumberDisplay number={currentNumber} phrase={phrase} />
         </div>
@@ -313,7 +337,7 @@ export default function CallerScreen() {
                 <div className="rounded-lg py-2 px-3 text-center shrink-0" style={jackpotPanelStyle}>
                   <div className="flex items-center justify-center gap-2 flex-wrap">
                     <span className="font-black text-rose-300 text-sm">{activeJackpot.label}</span>
-                    <span className="text-rose-300/70 text-xs">— No longer winnable (≤{activeJackpot.maxBalls} needed)</span>
+                    <span className="text-rose-300/70 text-xs">— No longer winnable ({activeJackpot.maxBalls} needed)</span>
                   </div>
                 </div>
               )
@@ -348,7 +372,7 @@ export default function CallerScreen() {
                         House #{j.houseNum}
                       </span>
                       <span className="text-slate-400" style={{ fontSize: 'clamp(0.6rem, 1.2vh, 0.85rem)' }}>
-                        ≤{j.maxBalls} balls
+                        {j.maxBalls} balls
                       </span>
                     </div>
                   ))}

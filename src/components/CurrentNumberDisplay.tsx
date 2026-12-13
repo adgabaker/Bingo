@@ -7,9 +7,8 @@ interface Props {
 export default function CurrentNumberDisplay({ number, phrase, variant = 'caller' }: Props) {
   const isPlayer = variant === 'player'
 
-  const numberStyle = isPlayer
-    ? { fontSize: 'clamp(5rem, 32vh, 24rem)', lineHeight: 0.85 }
-    : { fontSize: 'clamp(3rem, 12vh, 7rem)', lineHeight: 0.85 }
+  // Same size on both screens (Caller was enlarged to match the Player screen in 1.6.3)
+  const numberStyle = { fontSize: 'clamp(5rem, 32vh, 24rem)', lineHeight: 0.85 }
 
   const phraseStyle = isPlayer
     ? { fontSize: 'clamp(1.25rem, 4.5vh, 4.5rem)', letterSpacing: '0.04em' }

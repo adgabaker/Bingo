@@ -29,6 +29,10 @@ interface DataSlice {
   houseColours: string[]
   customPhrases: Record<number, string>
   customResponses: Record<number, string>
+  displayDelaySeconds: number
+  // Seconds of no new draw (while playing for a line) before Line Called is
+  // triggered automatically, so the caller can't forget to call it. 0 = off.
+  autoLineCallSeconds: number
 }
 
 interface Actions {
@@ -54,6 +58,8 @@ interface Actions {
   dismissWinOverlay: () => void
   applyJackpotDraw: (assignments: { houseNum: number; amount: number; maxBalls: number; jackpotSlot: number }[]) => void
   setSessionTitle: (title: string) => void
+  setDisplayDelaySeconds: (seconds: number) => void
+  setAutoLineCallSeconds: (seconds: number) => void
   updateHousePrize: (houseIndex: number, partial: Partial<HousePrize>) => void
   updateHouseColour: (houseIndex: number, colour: string) => void
   updateCustomPhrase: (num: number, phrase: string) => void
@@ -101,8 +107,18 @@ export const useGameStore = create<Store>()(
       houseColours: defaultHouseColours(),
       customPhrases: {},
       customResponses: {},
+      displayDelaySeconds: 3,
+      autoLineCallSeconds: 15,
 
       setSessionTitle: (title) => set({ sessionTitle: title }),
+
+      setDisplayDelaySeconds: (seconds) => {
+        set({ displayDelaySeconds: Math.max(0, Math.min(3, Number.isFinite(seconds) ? seconds : 3)) })
+      },
+
+      setAutoLineCallSeconds: (seconds) => {
+        set({ autoLineCallSeconds: Math.max(0, Math.min(300, Number.isFinite(seconds) ? Math.round(seconds) : 15)) })
+      },
 
       updateHouseColour: (houseIndex, colour) => {
         const colours = get().houseColours.map((c, i) => i === houseIndex ? colour : c)
@@ -324,7 +340,7 @@ export const useGameStore = create<Store>()(
     }),
     {
       name: 'bingo-session',
-      version: 4,
+      version: 6,
       migrate: (persisted: unknown, fromVersion: number) => {
         const s = persisted as Record<string, unknown>
         if (fromVersion < 1) {
@@ -383,6 +399,14 @@ export const useGameStore = create<Store>()(
             s.lastWinEvent = { ...(s.lastWinEvent as Record<string, unknown>), previewNextBall: (s.lastWinEvent as Record<string, unknown>).previewNextBall ?? null }
           }
         }
+        if (fromVersion < 5) {
+          // Caller → Player delay became configurable (was a fixed 3s)
+          if (typeof s.displayDelaySeconds !== 'number') s.displayDelaySeconds = 3
+        }
+        if (fromVersion < 6) {
+          // Automatic Line Called delay became a setting
+          if (typeof s.autoLineCallSeconds !== 'number') s.autoLineCallSeconds = 15
+        }
         return s
       },
       storage: createJSONStorage(() => localStorage),
@@ -398,6 +422,8 @@ export const useGameStore = create<Store>()(
         houseColours: state.houseColours,
         customPhrases: state.customPhrases,
         customResponses: state.customResponses,
+        displayDelaySeconds: state.displayDelaySeconds,
+        autoLineCallSeconds: state.autoLineCallSeconds,
       }),
     }
   )
@@ -423,6 +449,8 @@ if (channel) {
       houseColours: state.houseColours,
       customPhrases: state.customPhrases,
       customResponses: state.customResponses,
+      displayDelaySeconds: state.displayDelaySeconds,
+      autoLineCallSeconds: state.autoLineCallSeconds,
     }
     channel.postMessage({ type: 'state', data })
   })
