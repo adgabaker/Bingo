@@ -1,6 +1,7 @@
 'use strict'
 const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron')
 const path = require('node:path')
+const { startServer } = require('./server.cjs')
 
 // Portable build: PORTABLE_EXECUTABLE_DIR is set by electron-builder to the
 // real folder containing the exe, so data lives next to the exe and travels with it.
@@ -109,6 +110,22 @@ function createOrFocusWindow(route) {
   return win
 }
 
+// ── Tablet control server (v1.7.0) ─────────────────────────────
+// Shares the app on the local network so a tablet can run the Caller screen.
+// If it can't start (e.g. port blocked) the laptop app still works normally.
+let tabletServer = null
+let tabletServerError = null
+
+ipcMain.handle('network-info', () => {
+  if (!tabletServer) return { ok: false, error: tabletServerError || 'Starting…' }
+  return {
+    ok: true,
+    port: tabletServer.port,
+    accessCode: tabletServer.accessCode,
+    addresses: tabletServer.addresses(),
+  }
+})
+
 ipcMain.on('open-screen', (_event, route) => {
   createOrFocusWindow(route)
 })
@@ -120,6 +137,13 @@ ipcMain.on('end-session', () => {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
+
+  startServer({
+    distDir: path.join(__dirname, '..', 'dist'),
+    dataDir: app.getPath('userData'),
+  })
+    .then((srv) => { tabletServer = srv })
+    .catch((err) => { tabletServerError = String(err && err.message ? err.message : err) })
   createOrFocusWindow('/jackpots')
 
   app.on('activate', () => {

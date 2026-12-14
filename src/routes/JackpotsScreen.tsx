@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
+import { openScreen } from '../lib/navigation'
+import TabletControlPanel from '../components/TabletControlPanel'
 import CelebrationOverlay, { ALL_KINDS, KIND_LABELS } from '../components/CelebrationOverlay'
 import {
   getSessionHistory,
@@ -79,7 +81,6 @@ export default function JackpotsScreen() {
 
   const { rows, addRow, deleteRow } = useSessionHistory()
 
-  const openScreen = (route: string) => window.electronAPI?.openScreen(route)
 
   const handleEndSession = () => {
     if (confirm('End session? This will reset all session data and exit the app.')) {
@@ -177,6 +178,9 @@ export default function JackpotsScreen() {
         </div>
         <p className="text-xs text-green-200/60 mt-2">While playing for a line, if no new number is drawn for this long, Line Called is switched on automatically so you can confirm it or mark it a false call. Never used for the full house.</p>
       </section>
+
+      {/* Tablet control (laptop app only) */}
+      <TabletControlPanel />
 
       {/* House prizes — now with jackpot columns */}
       <section className="rounded-xl p-5" style={{ background: 'rgba(0,0,0,0.20)', border: '1px solid rgba(255,255,255,0.12)' }}>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import SlotWheel from '../components/SlotWheel'
 import CelebrationOverlay from '../components/CelebrationOverlay'
 import { useGameStore } from '../store/useGameStore'
+import { openScreen } from '../lib/navigation'
 import {
   getSessionHistory,
   findTodayRow,
@@ -64,7 +65,6 @@ export default function JackpotDrawScreen() {
   const todaySlots = useMemo(() => (todayRow ? tonightsSlots(todayRow, jackpotLabels) : null), [todayRow, jackpotLabels])
   const canStart = (phase === 'idle' || phase === 'revealed') && !!todayRow && !!todaySlots
 
-  const openScreen = (route: string) => window.electronAPI?.openScreen(route)
 
   const handleStart = () => {
     if (!canStart) return

@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Jackpot, House, PendingRollover, JackpotId, LastWinEvent, JackpotResult, GamePhase, HousePrize } from '../types'
 import { drawNext as drawNextImpl } from '../lib/drawNext'
 import { addJackpotHistoryEntries } from '../lib/jackpotHistory'
+import { publishState, netSyncActive, startNetSync, useNetStatus } from '../lib/netSync'
 
 function defaultHousePrizes(): HousePrize[] {
   return Array.from({ length: 11 }, () => ({ linePrize: 0, housePrize: 0, jackpotAmount: 0, jackpotMaxBalls: 45, jackpotSlot: null }))
@@ -261,7 +262,11 @@ export const useGameStore = create<Store>()(
           }
         }
 
-        addJackpotHistoryEntries(jackpotResults, get().sessionTitle, endedAt, ballCount)
+        // The jackpot log lives on the laptop. If the house is confirmed on the
+        // tablet, the laptop records it when the result arrives (see applyRemote).
+        if (useNetStatus.getState().mode !== 'remote') {
+          addJackpotHistoryEntries(jackpotResults, get().sessionTitle, endedAt, ballCount)
+        }
 
         const winEvent: LastWinEvent = {
           id: `${cur.number}-${endedAt}`,
@@ -429,37 +434,65 @@ export const useGameStore = create<Store>()(
   )
 )
 
+// ── Keeping every screen in step ──────────────────────────────
+// Laptop windows talk to each other over BroadcastChannel (same machine) and,
+// from v1.7.0, to the tablet over the network (lib/netSync.ts). When the network
+// link is up it carries everything, in one agreed order; BroadcastChannel is the
+// fallback if the network server isn't running.
+
+function pickData(state: Store): DataSlice {
+  return {
+    sessionId: state.sessionId,
+    sessionTitle: state.sessionTitle,
+    currentHouse: state.currentHouse,
+    pastHouses: state.pastHouses,
+    jackpots: state.jackpots,
+    pendingRollovers: state.pendingRollovers,
+    lastWinEvent: state.lastWinEvent,
+    housePrizes: state.housePrizes,
+    houseColours: state.houseColours,
+    customPhrases: state.customPhrases,
+    customResponses: state.customResponses,
+    displayDelaySeconds: state.displayDelaySeconds,
+    autoLineCallSeconds: state.autoLineCallSeconds,
+  }
+}
+
 const channel: BroadcastChannel | null =
   typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('bingo-sync') : null
 
 let isApplyingRemote = false
 
-if (channel) {
-  useGameStore.subscribe((state) => {
-    if (isApplyingRemote) return
-    const data: DataSlice = {
-      sessionId: state.sessionId,
-      sessionTitle: state.sessionTitle,
-      currentHouse: state.currentHouse,
-      pastHouses: state.pastHouses,
-      jackpots: state.jackpots,
-      pendingRollovers: state.pendingRollovers,
-      lastWinEvent: state.lastWinEvent,
-      housePrizes: state.housePrizes,
-      houseColours: state.houseColours,
-      customPhrases: state.customPhrases,
-      customResponses: state.customResponses,
-      displayDelaySeconds: state.displayDelaySeconds,
-      autoLineCallSeconds: state.autoLineCallSeconds,
-    }
-    channel.postMessage({ type: 'state', data })
-  })
-
-  channel.onmessage = (e: MessageEvent) => {
-    if (e.data?.type === 'state' && e.data.data) {
-      isApplyingRemote = true
-      try { useGameStore.setState(e.data.data as Partial<Store>) }
-      finally { isApplyingRemote = false }
-    }
+function applyRemote(data: DataSlice) {
+  const prevWin = useGameStore.getState().lastWinEvent
+  isApplyingRemote = true
+  try { useGameStore.setState(data as Partial<Store>) }
+  finally { isApplyingRemote = false }
+  // A house finished on another screen (e.g. the tablet): make sure the laptop's
+  // jackpot log has it. Duplicates are ignored, so every laptop window may do this.
+  const win = data.lastWinEvent
+  if (win && win.id !== prevWin?.id && useNetStatus.getState().mode !== 'remote') {
+    addJackpotHistoryEntries(win.jackpotResults, data.sessionTitle, win.endedAt, win.ballCount)
   }
 }
+
+useGameStore.subscribe((state) => {
+  if (isApplyingRemote) return
+  const data = pickData(state)
+  const sentOverNetwork = publishState(data)
+  if (!sentOverNetwork && channel && useNetStatus.getState().mode !== 'remote') {
+    channel.postMessage({ type: 'state', data })
+  }
+})
+
+if (channel) {
+  channel.onmessage = (e: MessageEvent) => {
+    if (netSyncActive()) return // network link is the source of truth while it's up
+    if (e.data?.type === 'state' && e.data.data) applyRemote(e.data.data as DataSlice)
+  }
+}
+
+startNetSync<DataSlice>({
+  getData: () => pickData(useGameStore.getState()),
+  applyRemote,
+})

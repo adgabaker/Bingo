@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
+import { openScreen, isTablet } from '../lib/navigation'
 import { phraseFor } from '../data/callPhrases'
 import { useKeybindings } from '../lib/keybindings'
 import BingoGrid from '../components/BingoGrid'
@@ -152,7 +153,6 @@ export default function CallerScreen() {
     true
   )
 
-  const openScreen = (route: string) => window.electronAPI?.openScreen(route)
 
   return (
     <div
@@ -163,11 +163,13 @@ export default function CallerScreen() {
       <div className="flex justify-between items-center gap-2 shrink-0">
         <span className="text-xs text-gray-500 tabular-nums">v{__APP_VERSION__}</span>
         <div className="flex items-center gap-2">
+        {!isTablet() && (
         <button onClick={() => openScreen('/jackpots')}
           className="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all hover:brightness-110 cursor-pointer"
           style={{ background: 'rgba(120,53,15,0.45)', border: '1px solid rgba(217,119,6,0.55)', color: '#fcd34d' }}>
           ⚙️ Setup →
         </button>
+        )}
         <button onClick={() => openScreen('/player')}
           className="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all hover:brightness-110 cursor-pointer"
           style={{ background: 'rgba(30,58,138,0.45)', border: '1px solid rgba(99,102,241,0.55)', color: '#a5b4fc' }}>

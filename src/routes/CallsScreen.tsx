@@ -1,4 +1,5 @@
 import { useGameStore } from '../store/useGameStore'
+import { openScreen } from '../lib/navigation'
 import { callPhrases } from '../data/callPhrases'
 import { callResponses } from '../data/callResponses'
 
@@ -18,17 +19,17 @@ export default function CallsScreen() {
   return (
     <div className="w-screen min-h-[100dvh] flex flex-col p-4 max-w-[1200px] mx-auto pb-10">
       <div className="flex justify-end items-center gap-2 mb-3 pb-3 border-b border-white/10">
-        <button onClick={() => window.electronAPI?.openScreen('/jackpots')}
+        <button onClick={() => openScreen('/jackpots')}
           className="px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:brightness-110 cursor-pointer"
           style={{ background: 'rgba(120,53,15,0.45)', border: '1px solid rgba(217,119,6,0.55)', color: '#fcd34d' }}>
           ⚙️ Setup →
         </button>
-        <button onClick={() => window.electronAPI?.openScreen('/caller')}
+        <button onClick={() => openScreen('/caller')}
           className="px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:brightness-110 cursor-pointer"
           style={{ background: 'rgba(88,28,135,0.40)', border: '1px solid rgba(168,85,247,0.55)', color: '#d8b4fe' }}>
           🎙 Caller Screen →
         </button>
-        <button onClick={() => window.electronAPI?.openScreen('/player')}
+        <button onClick={() => openScreen('/player')}
           className="px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:brightness-110 cursor-pointer"
           style={{ background: 'rgba(30,58,138,0.45)', border: '1px solid rgba(99,102,241,0.55)', color: '#a5b4fc' }}>
           👁 Player Screen →

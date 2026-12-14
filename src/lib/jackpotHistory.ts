@@ -36,6 +36,7 @@ export function addJackpotHistoryEntries(
 ): void {
   if (results.length === 0) return
   const existing = getJackpotHistory()
+  const seen = new Set(existing.map((e) => e.id))
   const newEntries: JackpotHistoryEntry[] = results.map((r) => ({
     id: `${sessionDate}-${r.id}`,
     sessionDate,
@@ -47,7 +48,10 @@ export function addJackpotHistoryEntries(
     ballsAtResolution: ballCount,
     outcome: r.outcome,
   }))
-  saveJackpotHistory([...existing, ...newEntries])
+  // Skip entries already recorded (the same house win can arrive from several
+  // laptop windows, or from the tablet, since v1.7.0).
+  const fresh = newEntries.filter((e) => !seen.has(e.id))
+  if (fresh.length > 0) saveJackpotHistory([...existing, ...fresh])
 }
 
 export function updateJackpotHistoryEntry(
